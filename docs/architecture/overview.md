@@ -69,14 +69,18 @@ src/
     invoices/                # billing: list, table, editor, document (3 templates), view, template picker
     payroll/                 # employees, payslip editor/document/view, salary calculator
     clients/                 # contacts list, detail, sheet
-    settings/                # business form, businesses panel, backup
-  lib/
-    db/                      # Dexie schema (v1→v2), repositories: businesses, clients, invoices, payroll, backup
-    doc-types.ts             # per-type rules for billing documents, templates, numbering kinds
-    money.ts · dates.ts      # minor units, amount in words · calendar dates
-    invoice-math.ts · payroll-math.ts · salary.ts   # pure, unit-tested
-    tools.ts                 # Home catalog
+    settings/                # business form, businesses panel, backup, sample data
+  lib/                       # grouped by domain; tests sit next to the code; no barrel files
+    utils.ts                 # cn() — shadcn's alias target (components.json), keep here
+    core/                    # money.ts (minor units, amount in words) · dates.ts · errors.ts
+    billing/                 # doc-types.ts (per-type rules, templates, numbering kinds) · math.ts · status.ts · summary.ts
+    payroll/                 # math.ts (payslip totals, periods) · salary.ts (CTC breakup)
+    catalog/                 # tools.ts (Home catalog)
+    db/                      # Dexie schema (v1→v2) + repositories: businesses, clients, invoices,
+                             #   payroll, backup, seed (sample data); types.ts, payroll-types.ts, defaults.ts
 ```
+
+`lib/core`, `lib/billing`, and `lib/payroll` are pure TypeScript (no React, no IndexedDB) and can be used anywhere. `lib/db` is browser-only and imported only from `'use client'` code.
 
 ## Relevant bundled Next.js guides
 - `02-guides/preserving-ui-state.md`: Activity, what survives navigation

@@ -58,6 +58,7 @@ export function BusinessSwitcher() {
           <Button variant="ghost" size="sm" className="max-w-56 gap-2 px-1.5" aria-label="Switch business">
             <BusinessAvatar name={active?.name || "Business"} />
             <span className="hidden truncate font-medium sm:inline">{active?.name || "Your business"}</span>
+            {active?.seed ? <span className="hidden rounded bg-amber-100 px-1 py-px text-[10px] font-semibold text-amber-800 sm:inline">Sample</span> : null}
             <ChevronsUpDownIcon className="text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
@@ -74,6 +75,7 @@ export function BusinessSwitcher() {
             >
               <BusinessAvatar name={b.name || "Business"} />
               <span className="truncate">{b.name || "Untitled business"}</span>
+              {b.seed ? <span className="ml-1.5 rounded bg-amber-100 px-1 py-px text-[10px] font-semibold text-amber-800">Sample</span> : null}
               {b.id === active?.id ? <CheckIcon className="ml-auto" /> : null}
             </DropdownMenuItem>
           ))}

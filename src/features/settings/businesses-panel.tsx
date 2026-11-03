@@ -42,6 +42,7 @@ export function BusinessesPanel() {
                   <div className='min-w-0 flex-1'>
                     <p className={b.archivedAt ? 'truncate text-muted-foreground line-through' : 'truncate font-medium'}>
                       {b.name || 'Untitled business'}
+                      {b.seed ? <span className='ml-1.5 rounded bg-amber-100 px-1 py-px text-[10px] font-semibold text-amber-800'>Sample</span> : null}
                     </p>
                     {isActive ? <p className='text-xs text-primary'>Active, editing below</p> : null}
                   </div>

@@ -5,7 +5,7 @@
 - Components: `PascalCase` named exports. Default exports only where Next requires them (`page.tsx`, `layout.tsx`, …).
 - Hooks: `useX` in `features/<domain>/hooks/`.
 - Types live next to the code that owns them; shared entity types in `src/lib/db/types.ts`.
-- Imports use the `@/` alias (`@/lib/money`, `@/components/ui/button`).
+- Imports use the `@/` alias (`@/lib/core/money`, `@/components/ui/button`).
 
 ## Routes (`src/app`)
 - Keep `page.tsx` thin: page header + feature component(s) inside `<Suspense>` with a skeleton fallback.
@@ -38,7 +38,7 @@
 - Run the `web-design-guidelines` skill on new screens before calling them done.
 
 ## Testing
-- Pure logic (`money.ts`, `invoice-math.ts`, `dates.ts`) gets unit tests.
+- Pure logic in `src/lib/{core,billing,payroll}` gets a co-located `*.test.ts`; schema changes get a test in `src/lib/db/migration.test.ts`.
 - Critical flows (create client → create invoice → mark paid) verified in a real browser with the `webapp-testing` skill.
 
 ## Git

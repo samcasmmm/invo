@@ -19,7 +19,7 @@ Every row except the business itself carries a `businessId`. The active business
 | **Employee** | businessId, name, code, designation, department, dateOfJoining, location, PAN, UAN, bank, account no., IFSC, email, earnings[], deductions[] | `earnings`/`deductions` = default monthly structure |
 | **Payslip** | businessId, employeeId, employeeSnapshot, businessSnapshot, number, period `YYYY-MM`, totalDays, paidDays, currency, earnings[], deductions[], template, status `draft`/`issued` | |
 
-Types per billing document (labels, dates, statuses) live in `src/lib/doc-types.ts`.
+Types per billing document (labels, dates, statuses) live in `src/lib/billing/doc-types.ts`.
 
 ## Dexie schema
 
@@ -43,11 +43,11 @@ payslips:   "id, businessId, employeeId, period, &[businessId+number], updatedAt
 Schema changes = **new `db.version(n)`** with an `.upgrade()`. Never edit a shipped version.
 
 ## Derived values (never stored)
-- **Billing totals**: `computeInvoiceTotals()` in `src/lib/invoice-math.ts`.
+- **Billing totals**: `computeInvoiceTotals()` in `src/lib/billing/math.ts`.
 - **Overdue / expired**: a `sent` invoice or quotation past `dueDate`. Display status is `overdue`, labelled "Expired" for quotations.
 - **Outstanding**: sent *invoices* only (`summarize()`).
-- **Payslip totals**: `computePayslip()` in `src/lib/payroll-math.ts`. Earnings are prorated by `paidDays / totalDays`, per line; deductions are taken as entered.
-- **Salary breakup**: `computeSalary()` in `src/lib/salary.ts` (basic % of CTC, HRA % of basic, 12% PF with optional ₹15,000 wage cap, optional 4.81% gratuity, PT; special allowance balances the rest).
+- **Payslip totals**: `computePayslip()` in `src/lib/payroll/math.ts`. Earnings are prorated by `paidDays / totalDays`, per line; deductions are taken as entered.
+- **Salary breakup**: `computeSalary()` in `src/lib/payroll/salary.ts` (basic % of CTC, HRA % of basic, 12% PF with optional ₹15,000 wage cap, optional 4.81% gratuity, PT; special allowance balances the rest).
 
 ## Money
 - Integers in **minor units**; percentages in **basis points**.
@@ -68,3 +68,6 @@ Document dates are calendar dates (`YYYY-MM-DD`), compared as strings. Payslip p
 ## Durability
 - `navigator.storage.persist()` is requested after the first write.
 - Backup = all businesses as JSON `{ app: "invo", schemaVersion: 2, data: {...} }`. Import accepts v1 and v2 files, validates every field with zod, and replaces everything in one transaction.
+
+## Sample data
+Settings → **Sample data** loads two businesses flagged `seed: true` ("Northwind Design Studio" with billing and payroll, and "Sharma Traders" using the Classic templates). It contains contacts, billing documents in every status, employees, and payslips, with dates relative to today, and switches to the first sample business. **Delete sample data** removes every `seed` business and all rows with its `businessId`, then switches back to the user's oldest business, creating an empty one if none is left. The user's own businesses are never touched. See `src/lib/db/seed.ts` and `seed.test.ts`.

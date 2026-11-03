@@ -24,10 +24,10 @@ Local-first business document suite (multiple businesses; billing + payroll). **
 ## Hard rules
 1. Never read app data in Server Components, Server Actions, or Route Handlers — use `src/lib/db/` from `'use client'` code only.
 2. Every query is scoped to the active business; new tables need a `businessId`.
-3. Money is integer minor units; percentages are basis points. Convert only via `src/lib/money.ts`.
+3. Money is integer minor units; percentages are basis points. Convert only via `src/lib/core/money.ts`.
 4. `useParams` / `useSearchParams` / `usePathname` on dynamic routes go inside `<Suspense>` (`cacheComponents` is on). Visited routes stay mounted but hidden (React Activity), so browser tests target visible elements.
 5. Every data view handles loading (`undefined`), empty (`[]`), and data states.
 6. Schema changes add a new `db.version(n)` with an upgrade and a test in `src/lib/db/migration.test.ts`; never edit a shipped version.
-7. New billing document types are a config entry in `src/lib/doc-types.ts`, not new screens.
+7. New billing document types are a config entry in `src/lib/billing/doc-types.ts`, not new screens.
 8. Use Bun (`bun dev`, `bun run build`, `bun run test`, `bunx --bun shadcn@latest add …`).
 9. Update the relevant doc and the roadmap status in the same change.
