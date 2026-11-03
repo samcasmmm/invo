@@ -158,25 +158,76 @@
   }
 }
 
-/* ---------- print: only the invoice sheet ---------- */
+/* ---------- A4 document sheet ---------- */
+/*
+ * .print-sheet  the A4 sheet (210 × 297 mm). On screen it is A4 wide and, from sm up, at least A4 tall,
+ *               so the preview matches the printout.
+ * .sheet-body   the template's padded column; grows to fill the sheet.
+ * .sheet-footer notes + signature, pushed to the bottom of the page (use padding, not margin, for its gap).
+ */
+.print-sheet {
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 40rem) {
+  .print-sheet {
+    min-height: 297mm;
+  }
+}
+.sheet-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+.sheet-footer {
+  margin-top: auto;
+  break-inside: avoid;
+}
+
+/* ---------- print: symmetric A4 ---------- */
+/*
+ * The same 12mm margin on all four sides of every page (page 1 and continuation pages alike).
+ * In print the page margin replaces the template padding, so nothing stacks unevenly.
+ * Browsers may print their own URL/date header and footer inside this margin; turn off
+ * "Headers and footers" in the print dialog for a clean page.
+ */
 @page {
-  size: A4;
-  margin: 14mm;
+  size: A4 portrait;
+  margin: 12mm;
 }
 
 @media print {
   html,
   body {
-    background: #fff !important;
-  }
-  .print-sheet {
-    box-shadow: none !important;
-    border: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
-    max-width: none !important;
-    width: 100% !important;
+    background: #fff !important;
   }
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  .print-sheet {
+    width: 100% !important; /* 210mm minus 2 × 12mm */
+    max-width: none !important;
+    /* 297mm minus 2 × 12mm, a hair under so rounding never spills onto a blank page */
+    min-height: 272.5mm !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  .sheet-body {
+    padding: 0 !important; /* the page margin takes over, equally on every side */
+  }
+  /* templates with a top accent band keep a little room under it */
+  .sheet-body:has(> .sheet-band) {
+    padding-top: 7mm !important;
+  }
+  .print-sheet tr,
+  .print-sheet li {
+    break-inside: avoid;
+  }
+  .print-sheet,
   .print-sheet * {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;

@@ -35,7 +35,9 @@ The theme is white only (`forcedTheme="light"`). Dark tokens can return later wi
   - **Classic**: bordered boxes and a gridded table, the traditional Indian format (matches the sample payslip).
   - **Minimal**: monochrome, generous whitespace.
 - Always include: the amount in words, the "For {business} / Authorised signatory" block, and tax IDs when present.
-- Print CSS hides all app chrome; `@page A4, 14mm`.
+- **Prints as a full A4 page** (210 × 297 mm), verified by printing to PDF. App chrome and toasts are hidden, and the sheet is exactly the page width. A short document still fills the page because its footer (notes and signature) is pushed to the bottom (`.sheet-body` / `.sheet-footer` in `globals.css`). The on-screen preview is A4 tall too.
+- **Symmetric margins:** `@page { margin: 12mm }` on all four sides of every page. In print the page margin replaces the template padding (`.sheet-body { padding: 0 }`), so page 1 and continuation pages look the same. Templates with a top accent band (`.sheet-band`) keep 7mm under it. Table headers repeat and rows never split across pages. For a clean page, turn off "Headers and footers" in the browser print dialog.
+- New templates: put `sheet-body` on the padded root and `sheet-footer` on the last block, and use padding rather than margin above the footer.
 
 ## Rules
 - Every data view has three states: skeleton (loading), empty state with an action, and data.

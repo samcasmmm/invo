@@ -242,8 +242,8 @@ function TotalsList({ m, className }: { m: DocModel; className?: string }) {
 
 function Modern({ m }: { m: DocModel }) {
   return (
-    <div className='px-6 pt-9 pb-8 sm:px-[14mm] sm:pt-[14mm] sm:pb-[12mm]'>
-      <div aria-hidden className='absolute inset-x-0 top-0 h-1 bg-primary' />
+    <div className='sheet-body px-6 pt-9 pb-8 sm:px-[14mm] sm:pt-[14mm] sm:pb-[12mm]'>
+      <div aria-hidden className='sheet-band absolute inset-x-0 top-0 h-1 bg-primary' />
       <header className='flex flex-col-reverse gap-6 sm:flex-row sm:items-start sm:justify-between'>
         <FromBlock m={m} />
         <div className='sm:text-right'>
@@ -329,7 +329,7 @@ function Modern({ m }: { m: DocModel }) {
         {m.words}
       </p>
 
-      <NotesAndSignature m={m} gridClass='mt-8' />
+      <NotesAndSignature m={m} gridClass='sheet-footer pt-8' />
     </div>
   );
 }
@@ -340,8 +340,8 @@ const cell = 'border border-paper-foreground/70 px-2 py-1.5';
 
 function Classic({ m }: { m: DocModel }) {
   return (
-    <div className='p-6 sm:p-[12mm]'>
-      <div className='border-2 border-paper-foreground/80'>
+    <div className='sheet-body p-6 sm:p-[12mm]'>
+      <div className='flex flex-1 flex-col border-2 border-paper-foreground/80'>
         <div className='grid border-b border-paper-foreground/70 sm:grid-cols-[minmax(0,1fr)_auto]'>
           <div className='p-3'>
             <FromBlock m={m} strongClass='text-lg font-bold' />
@@ -436,7 +436,7 @@ function Classic({ m }: { m: DocModel }) {
           {m.words}
         </p>
 
-        <div className='border-t border-paper-foreground/70 p-3'>
+        <div className='sheet-footer border-t border-paper-foreground/70 p-3'>
           <NotesAndSignature m={m} />
         </div>
       </div>
@@ -457,7 +457,7 @@ function FragmentRow({ label, value }: { label: string; value: string }) {
 
 function Minimal({ m }: { m: DocModel }) {
   return (
-    <div className='px-6 py-10 sm:px-[18mm] sm:py-[18mm]'>
+    <div className='sheet-body px-6 py-10 sm:px-[18mm] sm:py-[18mm]'>
       <header className='flex flex-col gap-8 sm:flex-row sm:justify-between'>
         <div>
           <p className='text-sm text-paper-muted'>{m.cfg.label}</p>
@@ -533,7 +533,7 @@ function Minimal({ m }: { m: DocModel }) {
         <p className='mt-1 text-xs text-paper-muted'>{m.words}</p>
       </div>
 
-      <NotesAndSignature m={m} gridClass='mt-16' />
+      <NotesAndSignature m={m} gridClass='sheet-footer pt-16' />
     </div>
   );
 }

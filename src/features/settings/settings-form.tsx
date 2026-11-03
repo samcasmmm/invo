@@ -84,6 +84,7 @@ function Form({ business }: { business: Business }) {
     register,
     control,
     handleSubmit,
+    reset,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<Values>({ resolver: zodResolver(schema), defaultValues, mode: 'onTouched' });
   const docs = useWatch({ control, name: 'docs' });
@@ -296,9 +297,15 @@ function Form({ business }: { business: Business }) {
         </div>
       </Card>
 
-      <div className='sticky bottom-4 z-10 flex justify-end'>
-        <Button type='submit' size='lg' disabled={isSubmitting || !isDirty} className='shadow-card'>
-          Save business
+      <div className='flex flex-wrap items-center justify-end gap-3'>
+        <p className='mr-auto text-sm text-muted-foreground' aria-live='polite'>
+          {isDirty ? 'You have unsaved changes.' : null}
+        </p>
+        <Button type='button' variant='outline' disabled={isSubmitting || !isDirty} onClick={() => reset(defaultValues)}>
+          Discard
+        </Button>
+        <Button type='submit' disabled={isSubmitting || !isDirty}>
+          {isSubmitting ? 'Saving…' : 'Save business'}
         </Button>
       </div>
     </form>

@@ -113,8 +113,8 @@ const b = 'border-paper-foreground/70';
 function Classic({ m }: { m: Model }) {
   const rows = Math.max(m.earnings.length, m.deductions.length, 1);
   return (
-    <div className='p-6 sm:p-[12mm]'>
-      <div className={cn('border-2', b)}>
+    <div className='sheet-body p-6 sm:p-[12mm]'>
+      <div className={cn('flex flex-1 flex-col border-2', b)}>
         <div className={cn('border-b px-3 py-2.5 text-center', b)}>
           <BusinessName m={m} className='text-lg font-bold' />
           {m.from.address ? <p className='whitespace-pre-line text-paper-muted'>{m.from.address.replace(/\n/g, ', ')}</p> : null}
@@ -165,18 +165,19 @@ function Classic({ m }: { m: Model }) {
             </tr>
           </tbody>
         </table>
-        <div className={cn('grid gap-4 border-t px-3 py-3 sm:grid-cols-[minmax(0,1fr)_14rem]', b)}>
-          <div className='space-y-1'>
-            <p>
-              <span className='font-semibold'>Net pay </span>
-              <span className='font-semibold tabular-nums'>{m.netPlain}</span>
-            </p>
-            <p>
-              <span className='text-paper-muted'>In words: </span>
-              {m.words}
-            </p>
-            {m.notes ? <p className='pt-2 whitespace-pre-line text-paper-muted'>{m.notes}</p> : null}
-          </div>
+        {/* Net pay sits right under the totals; only the signature is pushed to the bottom of the page. */}
+        <div className={cn('space-y-1 border-t px-3 py-3', b)}>
+          <p>
+            <span className='font-semibold'>Net pay </span>
+            <span className='font-semibold tabular-nums'>{m.netPlain}</span>
+          </p>
+          <p>
+            <span className='text-paper-muted'>In words: </span>
+            {m.words}
+          </p>
+          {m.notes ? <p className='pt-2 whitespace-pre-line text-paper-muted'>{m.notes}</p> : null}
+        </div>
+        <div className={cn('sheet-footer border-t px-3 py-3', b)}>
           <Signature m={m} />
         </div>
       </div>
@@ -197,8 +198,8 @@ function Pair({ label, value }: { label: string; value: string }) {
 
 function Modern({ m }: { m: Model }) {
   return (
-    <div className='px-6 pt-9 pb-8 sm:px-[14mm] sm:pt-[14mm] sm:pb-[12mm]'>
-      <div aria-hidden className='absolute inset-x-0 top-0 h-1 bg-primary' />
+    <div className='sheet-body px-6 pt-9 pb-8 sm:px-[14mm] sm:pt-[14mm] sm:pb-[12mm]'>
+      <div aria-hidden className='sheet-band absolute inset-x-0 top-0 h-1 bg-primary' />
       <header className='flex flex-col-reverse gap-6 sm:flex-row sm:items-start sm:justify-between'>
         <div className='space-y-0.5'>
           <BusinessName m={m} className='text-base font-semibold' />
@@ -245,7 +246,7 @@ function Modern({ m }: { m: Model }) {
         {m.words}
       </p>
 
-      <div className='mt-8 grid gap-8 sm:grid-cols-[minmax(0,1fr)_14rem]'>
+      <div className='sheet-footer grid gap-8 pt-8 sm:grid-cols-[minmax(0,1fr)_14rem]'>
         <p className='whitespace-pre-line text-paper-muted'>{m.notes}</p>
         <Signature m={m} />
       </div>
@@ -288,7 +289,7 @@ function Column({
 
 function Minimal({ m }: { m: Model }) {
   return (
-    <div className='px-6 py-10 sm:px-[18mm] sm:py-[18mm]'>
+    <div className='sheet-body px-6 py-10 sm:px-[18mm] sm:py-[18mm]'>
       <header className='flex flex-col gap-6 sm:flex-row sm:justify-between'>
         <div>
           <p className='text-sm text-paper-muted'>Payslip · {m.period}</p>
@@ -312,7 +313,7 @@ function Minimal({ m }: { m: Model }) {
       <p className='mt-1 text-right text-xs text-paper-muted'>
         {m.days.paid} of {m.days.total} days paid{m.draft ? ' · Draft' : ''}
       </p>
-      <div className='mt-16'>
+      <div className='sheet-footer pt-16'>
         <Signature m={m} />
       </div>
     </div>
