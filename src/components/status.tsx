@@ -1,5 +1,5 @@
+import { statusLabel, type DocType } from "@/lib/billing/doc-types";
 import type { DisplayStatus } from "@/lib/db/types";
-import { STATUS_LABEL } from "@/lib/invoice-status";
 import { cn } from "@/lib/utils";
 
 /** Text color per status. Compose with bg-current/NN for fills. */
@@ -8,11 +8,21 @@ export const INK: Record<DisplayStatus, string> = {
   sent: "text-ink-sent",
   overdue: "text-ink-overdue",
   paid: "text-ink-paid",
+  accepted: "text-ink-paid",
+  declined: "text-ink-void",
   void: "text-ink-void",
 };
 
-/** Small soft-filled status pill. */
-export function StatusBadge({ status, className }: { status: DisplayStatus; className?: string }) {
+/** Small soft-filled status pill, worded for the document type. */
+export function StatusBadge({
+  status,
+  type = "invoice",
+  className,
+}: {
+  status: DisplayStatus;
+  type?: DocType;
+  className?: string;
+}) {
   return (
     <span
       className={cn(
@@ -21,7 +31,7 @@ export function StatusBadge({ status, className }: { status: DisplayStatus; clas
         className,
       )}
     >
-      {STATUS_LABEL[status]}
+      {statusLabel(type, status)}
     </span>
   );
 }

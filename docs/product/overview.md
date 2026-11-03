@@ -1,30 +1,28 @@
 # Product overview
 
 ## What
-Invo lets a freelancer or small business create, track, and export invoices — entirely in the browser. Open the app, and your data is there; nothing is sent to a server.
+Invo is a **local-first business document suite**. One person can run several businesses side by side, and each one gets its own billing, payroll, contacts, numbering, and branding. Everything is stored in the browser; nothing is sent to a server.
 
 ## Who
-- **Primary:** solo freelancers / contractors who send a handful of invoices a month and want something faster than a spreadsheet.
-- **Secondary:** small studios with one person doing billing on one device.
+- **Primary:** Indian freelancers, consultants, and small-business owners who make their own invoices and payslips.
+- **Secondary:** someone who runs two or three small businesses (a studio and a shop) and wants them separate.
 
 ## Core jobs
-1. Keep a list of **clients**.
-2. Create an **invoice** with line items, tax, and discount; get correct totals.
-3. Track **status**: draft → sent → paid (overdue is derived from due date).
-4. Produce a **printable / PDF** invoice to send.
-5. See **what's outstanding** at a glance (dashboard).
-6. **Back up / restore** data, since it only lives in this browser.
+1. Keep each **business** separate: details, tax ID, defaults, number series, templates.
+2. **Billing:** invoices, quotations (convert to invoice), receipts, purchase orders, each with correct totals, GST-style tax per line, and the amount in words.
+3. **Payroll:** employees with a salary structure, monthly payslips (prorated by paid days), and a CTC breakup calculator.
+4. Pick a **template** (Modern, Classic, Minimal) and print or save as PDF.
+5. See what's **outstanding** at a glance.
+6. **Back up / restore** everything, since it only lives in this browser.
+
+Later categories (Finance & tax calculators, Legal templates, Business operations, PDF utilities) are on the [roadmap](roadmap.md) and appear on Home as "Coming soon".
 
 ## Principles
 - **Local-first.** Works offline; zero sign-up; data never leaves the device unless the user exports it.
-- **Correct money.** Integer minor units, deterministic rounding (see [data-model](../architecture/data-model.md#money)).
-- **Fast and calm UI.** shadcn/ui, keyboard-friendly, accessible, light/dark.
-- **Data safety.** Because a cleared browser = lost data, export/import and persistent storage are first-class, not afterthoughts.
+- **Correct money.** Integer minor units, deterministic rounding ([ADR 0003](../decisions/0003-money-integer-minor-units.md)).
+- **Calm, crisp UI.** Stripe-like white surfaces, and documents you edit on the page, as in Bloom ([DESIGN.md](../../DESIGN.md)).
+- **Indian business conventions first.** INR with lakh/crore grouping, GSTIN/PAN, amount in words, an authorised-signatory block. Other currencies are supported.
+- **Data safety.** Export/import and persistent storage are first-class features.
 
 ## Out of scope (for now)
-- Accounts, auth, multi-user, multi-device sync
-- Server-side storage, emailing invoices from a server
-- Online payments (Stripe etc.)
-- Full accounting (ledgers, expenses, reports beyond the dashboard)
-
-These can be revisited — record the decision in an ADR if one changes.
+Accounts, multi-device sync, emailing from a server, online payments, full accounting. Changing any of these needs an ADR.

@@ -15,10 +15,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { backupFileName, exportBackup, parseBackupFile, restoreBackup, type Backup } from "@/lib/db/backup";
-import { errorMessage } from "@/lib/errors";
+import { errorMessage } from "@/lib/core/errors";
 import { Card } from "./settings-form";
 
-type Pending = { backup: Backup; counts: { clients: number; invoices: number }; fileName: string };
+type Pending = { backup: Backup; counts: { businesses: number; clients: number; documents: number }; fileName: string };
 
 let persisted: boolean | null = null;
 const listeners = new Set<() => void>();
@@ -68,7 +68,7 @@ export function BackupPanel() {
     if (!pending) return;
     try {
       await restoreBackup(pending.backup);
-      toast.success(`Restored ${pending.counts.invoices} invoices and ${pending.counts.clients} clients`);
+      toast.success(`Restored ${pending.counts.businesses} businesses, ${pending.counts.documents} documents, and ${pending.counts.clients} contacts`);
     } catch (err) {
       toast.error("Import failed. Nothing was changed.", { description: errorMessage(err) });
     } finally {
@@ -79,7 +79,7 @@ export function BackupPanel() {
   return (
     <Card
       title="Backup"
-      description="Everything is stored in this browser only. Clearing site data or switching browsers loses it, so download a backup now and then."
+      description="Covers every business. Everything is stored in this browser only. Clearing site data or switching browsers loses it, so download a backup now and then."
     >
       <div className="space-y-5">
         <div className="flex flex-wrap gap-3">
@@ -116,7 +116,7 @@ export function BackupPanel() {
             <AlertDialogTitle>Replace all data with this backup?</AlertDialogTitle>
             <AlertDialogDescription>
               {pending
-                ? `${pending.fileName} has ${pending.counts.invoices} invoices and ${pending.counts.clients} clients. Everything currently in Invo will be replaced. Download a backup first if you might need it.`
+                ? `${pending.fileName} has ${pending.counts.businesses} businesses, ${pending.counts.documents} documents, and ${pending.counts.clients} contacts. Everything currently in Invo, for every business, will be replaced. Download a backup first if you might need it.`
                 : null}
             </AlertDialogDescription>
           </AlertDialogHeader>

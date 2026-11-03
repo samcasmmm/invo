@@ -12,9 +12,9 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToday } from "@/hooks/use-today";
 import { useClients } from "@/lib/db/clients";
 import { useInvoices } from "@/lib/db/invoices";
-import { useSettings } from "@/lib/db/settings";
+import { useActiveBusiness } from "@/lib/db/businesses";
 import type { Client, Invoice } from "@/lib/db/types";
-import { formatTotals, matchesQuery, summarize } from "@/lib/invoice-summary";
+import { formatTotals, matchesQuery, summarize } from "@/lib/billing/summary";
 import { cn } from "@/lib/utils";
 import { ClientSheet } from "./client-sheet";
 
@@ -24,17 +24,18 @@ export function AddClientButton() {
   return (
     <>
       <Button onClick={() => setOpen(true)}>
-        <PlusIcon /> Add client
+        <PlusIcon /> Add contact
       </Button>
-      <ClientSheet open={open} onOpenChange={setOpen} onSaved={(c) => router.push(`/clients/${c.id}`)} />
+      <ClientSheet open={open} onOpenChange={setOpen} onSaved={(c) => router.push(`/contacts/${c.id}`)} />
     </>
   );
 }
 
 export function ClientsView() {
+  const router = useRouter();
   const clients = useClients();
   const invoices = useInvoices();
-  const settings = useSettings();
+  const settings = useActiveBusiness();
   const today = useToday();
   const [tab, setTab] = useState<"active" | "archived">("active");
   const [query, setQuery] = useState("");
@@ -56,14 +57,14 @@ export function ClientsView() {
       <>
         <EmptyState
           icon={<UsersIcon />}
-          title="No clients yet"
-          description="Add the people and companies you bill. Their details fill in automatically on every invoice."
+          title="No contacts yet"
+          description="Add clients you bill and vendors you buy from. Their details fill in automatically on every document."
         >
           <Button onClick={() => setSheetOpen(true)}>
-            <PlusIcon /> Add your first client
+            <PlusIcon /> Add your first contact
           </Button>
         </EmptyState>
-        <ClientSheet open={sheetOpen} onOpenChange={setSheetOpen} />
+        <ClientSheet open={sheetOpen} onOpenChange={setSheetOpen} onSaved={(c) => router.push(`/contacts/${c.id}`)} />
       </>
     );
   }
@@ -91,7 +92,7 @@ export function ClientsView() {
           <InputGroupInput
             type="search"
             placeholder="Search name, email, tax ID"
-            aria-label="Search clients"
+            aria-label="Search contacts"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -114,9 +115,9 @@ export function ClientsView() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-4">Client</TableHead>
+                <TableHead className="pl-4">Name</TableHead>
                 <TableHead className="hidden md:table-cell">Email</TableHead>
-                <TableHead className="text-right">Invoices</TableHead>
+                <TableHead className="text-right">Documents</TableHead>
                 <TableHead className="pr-4 text-right">Outstanding</TableHead>
               </TableRow>
             </TableHeader>
@@ -152,9 +153,9 @@ function ClientRow({
   const router = useRouter();
   const s = summarize(invoices, today);
   return (
-    <TableRow className="cursor-pointer" onClick={() => router.push(`/clients/${client.id}`)}>
+    <TableRow className="cursor-pointer" onClick={() => router.push(`/contacts/${client.id}`)}>
       <TableCell className="pl-4 font-medium">
-        <Link href={`/clients/${client.id}`} className="hover:underline" onClick={(e) => e.stopPropagation()}>
+        <Link href={`/contacts/${client.id}`} className="hover:underline" onClick={(e) => e.stopPropagation()}>
           {client.name}
         </Link>
       </TableCell>

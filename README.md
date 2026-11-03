@@ -1,8 +1,14 @@
 # Invo
 
-A local-first invoicing app. Create clients and invoices, track what's paid and overdue, and print or save invoices as PDF. All data stays in your browser (IndexedDB): no account, no server.
+A local-first business document suite. Run several businesses side by side: invoices, quotations, receipts, purchase orders, payslips, and a salary breakup calculator, in three print templates. All data stays in your browser (IndexedDB): no account, no server.
 
 Built with Next.js 16, React 19, Tailwind CSS v4, shadcn/ui, and Dexie.
+
+```bash
+bun run test    # unit + migration tests
+bun run lint
+bun run build   # also checks Cache Components Suspense rules
+```
 
 ## Quick start
 

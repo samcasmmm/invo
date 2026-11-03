@@ -35,17 +35,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { addDays, daysBetween, isISODate } from '@/lib/dates';
+import { addDays, daysBetween, formatDate, isISODate } from '@/lib/core/dates';
 import { useClients } from '@/lib/db/clients';
 import { InvoiceError, markSent, newLineId, updateDraft, useInvoice } from '@/lib/db/invoices';
-import { useSettings } from '@/lib/db/settings';
+import { useActiveBusiness } from '@/lib/db/businesses';
 import type { BusinessProfile, Client, Invoice } from '@/lib/db/types';
-import { errorMessage } from '@/lib/errors';
-import { computeInvoiceTotals } from '@/lib/invoice-math';
-import { sendBlockers } from '@/lib/invoice-status';
-import { amountInWords, CURRENCIES, formatMoney, formatPercent } from '@/lib/money';
+import { errorMessage } from '@/lib/core/errors';
+import { computeInvoiceTotals } from '@/lib/billing/math';
+import { docType, type DocTypeConfig } from '@/lib/billing/doc-types';
+import { sendBlockers } from '@/lib/billing/status';
+import { amountInWords, CURRENCIES, formatMoney, formatPercent } from '@/lib/core/money';
 import { cn } from '@/lib/utils';
 import { ClientPicker } from './client-picker';
+import { TemplateCards } from './template-picker';
 import { invoiceFormSchema, toFormValues, toMathInput, toPatch, type InvoiceFormValues } from './schema';
 import { useAutosave, type SaveState } from './use-autosave';
 
@@ -56,7 +58,7 @@ export function InvoiceEditor({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const invoice = useInvoice(id);
   const clients = useClients();
-  const settings = useSettings();
+  const settings = useActiveBusiness();
 
   if (invoice === undefined || clients === undefined || settings === undefined) return <EditorSkeleton />;
   if (invoice === null)
@@ -64,7 +66,7 @@ export function InvoiceEditor({ params }: { params: Promise<{ id: string }> }) {
       <PageBody>
         <NotFound what='invoice'>
           <Button asChild variant='outline'>
-            <Link href='/invoices'>Back to invoices</Link>
+            <Link href='/billing'>Back to invoices</Link>
           </Button>
         </NotFound>
       </PageBody>
@@ -77,13 +79,14 @@ export function InvoiceEditor({ params }: { params: Promise<{ id: string }> }) {
             {invoice.number} has been sent, so it&apos;s locked. Revert it to a draft to make changes.
           </p>
           <Button asChild>
-            <Link href={`/invoices/${invoice.id}`}>View {invoice.number}</Link>
+            <Link href={`/billing/${invoice.id}`}>View {invoice.number}</Link>
           </Button>
         </NotFound>
       </PageBody>
     );
 
   // Mount once per invoice; later live-query updates (our own saves) must not reset the form.
+  if (!settings) return <EditorSkeleton />;
   return <EditorForm key={invoice.id} invoice={invoice} clients={clients} settings={settings} />;
 }
 
@@ -97,6 +100,7 @@ function EditorForm({
   settings: BusinessProfile;
 }) {
   const router = useRouter();
+  const cfg = docType(invoice.type);
   const defaultValues = useMemo(() => toFormValues(invoice), [invoice]);
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(invoiceFormSchema),
@@ -143,26 +147,27 @@ function EditorForm({
   }
 
   async function preview() {
-    if (await flushOrExplain()) router.push(`/invoices/${invoice.id}`);
+    if (await flushOrExplain()) router.push(`/billing/${invoice.id}`);
   }
 
   async function send() {
     if (!(await flushOrExplain())) return;
     const values = getValues();
     const blockers = sendBlockers({
+      type: invoice.type,
       clientId: values.clientId || null,
       lineItems: values.lineItems.map((l) => ({ ...l, quantity: 0, unitPrice: 0, taxRateBps: 0 })),
     });
     if (blockers.length) {
-      toast.error('Not ready to send', { description: blockers.join(' ') });
+      toast.error('Not ready yet', { description: blockers.join(' ') });
       return;
     }
     try {
       await markSent(invoice.id);
-      toast.success(`${values.number} marked as sent`);
-      router.push(`/invoices/${invoice.id}`);
+      toast.success(`${values.number} ${cfg.sendVerb === 'Mark as sent' ? 'marked as sent' : 'issued'}`);
+      router.push(`/billing/${invoice.id}`);
     } catch (err) {
-      toast.error("Couldn't mark as sent", { description: errorMessage(err) });
+      toast.error("That didn't work", { description: errorMessage(err) });
     }
   }
 
@@ -174,14 +179,14 @@ function EditorForm({
       <div className='border-b bg-white'>
         <div className='mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6 lg:px-8'>
           <Link
-            href='/invoices'
-            aria-label='Back to invoices'
+            href={invoice.type === 'invoice' ? '/billing' : `/billing?type=${invoice.type}`}
+            aria-label={`Back to ${cfg.plural.toLowerCase()}`}
             className='grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground'
           >
             <ArrowLeftIcon className='size-4' />
           </Link>
           <div className='min-w-0'>
-            <h1 className='truncate text-base font-semibold tabular-nums'>{number || 'Untitled invoice'}</h1>
+            <h1 className='truncate text-base font-semibold'>{number || `Untitled ${cfg.slug}`}</h1>
             <SaveIndicator state={autosave.state} />
           </div>
           <div className='ml-auto flex items-center gap-2'>
@@ -189,15 +194,15 @@ function EditorForm({
               <EyeIcon /> Preview
             </Button>
             <Button type='button' onClick={send}>
-              <SendIcon /> Mark as sent
+              <SendIcon /> {cfg.sendVerb}
             </Button>
           </div>
         </div>
       </div>
 
       <PageBody className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start'>
-        <Sheet control={control} register={register} errors={errors} clients={clients} settings={settings} />
-        <OptionsPanel control={control} register={register} errors={errors} />
+        <Sheet cfg={cfg} control={control} register={register} errors={errors} clients={clients} settings={settings} />
+        <OptionsPanel cfg={cfg} control={control} register={register} errors={errors} />
       </PageBody>
     </form>
   );
@@ -206,12 +211,14 @@ function EditorForm({
 /* ------------------------------ the sheet ------------------------------ */
 
 function Sheet({
+  cfg,
   control,
   register,
   errors,
   clients,
   settings,
 }: {
+  cfg: DocTypeConfig;
   control: Control<InvoiceFormValues>;
   register: Register;
   errors: Errors;
@@ -235,10 +242,10 @@ function Sheet({
             </Link>
           </div>
           <div className='sm:text-right'>
-            <p className='text-2xl font-semibold tracking-tight'>Invoice</p>
+            <p className='text-2xl font-semibold tracking-tight'>{cfg.label}</p>
             <p className='mt-0.5 text-[13px] text-paper-muted tabular-nums'>
-              {isISODate(issueDate) ? `Issued ${issueDate}` : null}
-              {isISODate(dueDate) ? ` · Due ${dueDate}` : null}
+              {isISODate(issueDate) ? `Issued ${formatDate(issueDate)}` : null}
+              {cfg.date2 && isISODate(dueDate) ? ` · ${cfg.date2.docLabel} ${formatDate(dueDate)}` : null}
             </p>
           </div>
         </div>
@@ -251,7 +258,7 @@ function Sheet({
             render={({ field }) => (
               <Field>
                 <FieldLabel htmlFor='invoice-client' className='text-xs font-medium text-paper-muted'>
-                  Bill to
+                  {cfg.partyLabel}
                 </FieldLabel>
                 <ClientPicker id='invoice-client' clients={clients} value={field.value} onChange={field.onChange} />
                 <BillTo client={clients.find((c) => c.id === field.value)} />
@@ -268,7 +275,7 @@ function Sheet({
           defaultTax={settings.defaultTaxRateBps}
         />
 
-        <Totals control={control} />
+        <Totals control={control} label={cfg.amountLabel} />
 
         {/* Memo */}
         <div className='grid gap-4 sm:grid-cols-2'>
@@ -311,7 +318,7 @@ function BillTo({ client }: { client?: Client }) {
   ) : (
     <FieldDescription className='text-xs'>
       No address on file.{' '}
-      <Link href={`/clients/${client.id}`} className='underline'>
+      <Link href={`/contacts/${client.id}`} className='underline'>
         Add one
       </Link>{' '}
       so it prints on the invoice.
@@ -459,7 +466,7 @@ function IconAction({
   );
 }
 
-function Totals({ control }: { control: Control<InvoiceFormValues> }) {
+function Totals({ control, label }: { control: Control<InvoiceFormValues>; label: string }) {
   const [lineItems, discountType, discountValue, currency] = useWatch({
     control,
     name: ['lineItems', 'discountType', 'discountValue', 'currency'],
@@ -474,7 +481,7 @@ function Totals({ control }: { control: Control<InvoiceFormValues> }) {
           <Row key={tx.rateBps} label={`Tax (${formatPercent(tx.rateBps)}%)`} value={formatMoney(tx.tax, currency)} />
         ))}
         <div className='mt-1 border-t border-paper-rule pt-1'>
-          <Row label='Amount due' value={formatMoney(t.total, currency)} strong />
+          <Row label={label} value={formatMoney(t.total, currency)} strong />
         </div>
       </dl>
       <p className='max-w-72 text-right text-xs text-paper-muted'>{amountInWords(t.total, currency)}</p>
@@ -493,11 +500,25 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
 
 /* ---------------------------- options panel ---------------------------- */
 
+const PRESETS: Record<DocTypeConfig['id'], number[]> = {
+  invoice: [0, 7, 14, 30],
+  quotation: [7, 15, 30, 60],
+  receipt: [],
+  'purchase-order': [3, 7, 14, 30],
+};
+
+function presetLabel(type: DocTypeConfig['id'], d: number) {
+  if (type === 'invoice') return d === 0 ? 'On receipt' : `Net ${d}`;
+  return `${d} days`;
+}
+
 function OptionsPanel({
+  cfg,
   control,
   register,
   errors,
 }: {
+  cfg: DocTypeConfig;
   control: Control<InvoiceFormValues>;
   register: Register;
   errors: Errors;
@@ -508,10 +529,10 @@ function OptionsPanel({
   return (
     <aside className='space-y-4 lg:sticky lg:top-20'>
       <div className='rounded-lg border bg-card p-4 shadow-card'>
-        <h2 className='text-sm font-semibold'>Invoice details</h2>
+        <h2 className='text-sm font-semibold'>{cfg.label} details</h2>
         <FieldGroup className='mt-4 gap-4'>
           <Field data-invalid={!!errors.number || undefined}>
-            <FieldLabel htmlFor='invoice-number'>Invoice number</FieldLabel>
+            <FieldLabel htmlFor='invoice-number'>{cfg.label} number</FieldLabel>
             <Input
               id='invoice-number'
               autoComplete='off'
@@ -543,19 +564,20 @@ function OptionsPanel({
             )}
           />
           <Field data-invalid={!!errors.issueDate || undefined}>
-            <FieldLabel htmlFor='invoice-issue'>Issue date</FieldLabel>
+            <FieldLabel htmlFor='invoice-issue'>{cfg.id === 'receipt' ? 'Date received' : 'Issue date'}</FieldLabel>
             <Input id='invoice-issue' type='date' aria-invalid={!!errors.issueDate} {...register('issueDate')} />
             <FieldError errors={[errors.issueDate]} />
           </Field>
+          {cfg.date2 ? (
           <Controller
             control={control}
             name='dueDate'
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid || undefined}>
-                <FieldLabel htmlFor='invoice-due'>Due date</FieldLabel>
+                <FieldLabel htmlFor='invoice-due'>{cfg.date2?.label}</FieldLabel>
                 <Input id='invoice-due' type='date' aria-invalid={fieldState.invalid} {...field} />
                 <div className='flex flex-wrap gap-1'>
-                  {[0, 7, 14, 30].map((d) => (
+                  {PRESETS[cfg.id].map((d) => (
                     <button
                       key={d}
                       type='button'
@@ -567,7 +589,7 @@ function OptionsPanel({
                           : 'text-muted-foreground hover:border-input hover:text-foreground',
                       )}
                     >
-                      {d === 0 ? 'On receipt' : `Net ${d}`}
+                      {presetLabel(cfg.id, d)}
                     </button>
                   ))}
                 </div>
@@ -575,7 +597,19 @@ function OptionsPanel({
               </Field>
             )}
           />
+          ) : null}
         </FieldGroup>
+      </div>
+
+      <div className='rounded-lg border bg-card p-4 shadow-card'>
+        <h2 className='text-sm font-semibold'>Template</h2>
+        <div className='mt-3'>
+          <Controller
+            control={control}
+            name='template'
+            render={({ field }) => <TemplateCards value={field.value} onChange={field.onChange} />}
+          />
+        </div>
       </div>
 
       <div className='rounded-lg border bg-card p-4 shadow-card'>

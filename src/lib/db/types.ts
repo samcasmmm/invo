@@ -1,14 +1,22 @@
-import type { ISODate } from "@/lib/dates";
-import type { Discount } from "@/lib/invoice-math";
-import type { Minor } from "@/lib/money";
+import type { ISODate } from "@/lib/core/dates";
+import type { DisplayStatus, DocType, NumberedKind, StoredStatus, TemplateId } from "@/lib/billing/doc-types";
+import type { Discount } from "@/lib/billing/math";
+import type { Minor } from "@/lib/core/money";
 
-/** Entity types. Keep in sync with docs/architecture/data-model.md. */
+/** Entity types. Keep in sync with docs/architecture/data-model.md and docs/specs/v2-suite.md. */
 
+export type { DisplayStatus, DocType, TemplateId };
 export type ID = string;
 export type ISOTimestamp = string;
 
-export interface BusinessProfile {
-  id: "default";
+export interface Numbering {
+  prefix: string;
+  next: number;
+}
+
+/** A business is a workspace: it owns clients, employees, and documents. */
+export interface Business {
+  id: ID;
   name: string;
   email: string;
   phone: string;
@@ -17,15 +25,30 @@ export interface BusinessProfile {
   defaultCurrency: string;
   defaultPaymentTermsDays: number;
   defaultTaxRateBps: number;
-  invoicePrefix: string;
-  nextInvoiceNumber: number;
   defaultNotes: string;
   defaultTerms: string;
+  numbering: Record<NumberedKind, Numbering>;
+  templates: Record<NumberedKind, TemplateId>;
+  createdAt: ISOTimestamp;
   updatedAt: ISOTimestamp;
+  archivedAt?: ISOTimestamp;
+  /** Created by "Load sample data"; removed by "Delete sample data". */
+  seed?: boolean;
+}
+
+/** @deprecated v1 name; kept so older imports read naturally. */
+export type BusinessProfile = Business;
+
+export type BusinessSnapshot = Pick<Business, "name" | "email" | "phone" | "address" | "taxId">;
+
+export interface AppSettings {
+  id: "app";
+  activeBusinessId: ID | null;
 }
 
 export interface Client {
   id: ID;
+  businessId: ID;
   name: string;
   email: string;
   phone: string;
@@ -39,9 +62,7 @@ export interface Client {
 
 export type ClientSnapshot = Pick<Client, "name" | "email" | "phone" | "address" | "taxId">;
 
-export type InvoiceStatus = "draft" | "sent" | "paid" | "void";
-/** What the UI shows: `overdue` is derived from a sent invoice past its due date. */
-export type DisplayStatus = InvoiceStatus | "overdue";
+export type InvoiceStatus = StoredStatus;
 
 export interface LineItem {
   id: ID;
@@ -51,11 +72,16 @@ export interface LineItem {
   taxRateBps: number;
 }
 
+/** A billing document: invoice, quotation, receipt, or purchase order. */
 export interface Invoice {
   id: ID;
+  businessId: ID;
+  type: DocType;
+  template: TemplateId;
   number: string;
   clientId: ID | null;
   clientSnapshot: ClientSnapshot | null;
+  businessSnapshot: BusinessSnapshot | null;
   status: InvoiceStatus;
   issueDate: ISODate;
   dueDate: ISODate;
@@ -64,9 +90,13 @@ export interface Invoice {
   discount: Discount | null;
   notes: string;
   terms: string;
+  /** Quotation converted into this invoice, or invoice created from this quotation. */
+  sourceId?: ID;
+  convertedToId?: ID;
   sentAt?: ISOTimestamp;
   paidAt?: ISOTimestamp;
   voidedAt?: ISOTimestamp;
+  decidedAt?: ISOTimestamp;
   createdAt: ISOTimestamp;
   updatedAt: ISOTimestamp;
 }

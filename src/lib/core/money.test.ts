@@ -6,7 +6,7 @@ import {
   parseMoney,
   parsePercent,
   toInputString,
-} from "./money";
+} from "@/lib/core/money";
 
 describe("parseMoney", () => {
   it.each([

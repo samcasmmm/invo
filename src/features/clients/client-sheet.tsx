@@ -18,7 +18,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { createClient, updateClient } from "@/lib/db/clients";
 import type { Client } from "@/lib/db/types";
-import { errorMessage } from "@/lib/errors";
+import { errorMessage } from "@/lib/core/errors";
 import { clientFormSchema, emptyClientValues, type ClientFormValues } from "./schema";
 
 export function ClientSheet({
@@ -71,7 +71,7 @@ export function ClientSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="flex w-full flex-col gap-0 sm:max-w-md">
         <SheetHeader className="border-b">
-          <SheetTitle>{editing ? "Edit client" : "Add client"}</SheetTitle>
+          <SheetTitle>{editing ? "Edit contact" : "Add contact"}</SheetTitle>
           <SheetDescription>
             {editing
               ? "Changes apply to drafts. Sent invoices keep the details they were sent with."
@@ -122,7 +122,7 @@ export function ClientSheet({
             Cancel
           </Button>
           <Button type="submit" form="client-form" disabled={isSubmitting}>
-            {editing ? "Save client" : "Add client"}
+            {editing ? "Save contact" : "Add contact"}
           </Button>
         </SheetFooter>
       </SheetContent>

@@ -2,7 +2,7 @@
 
 Status: `planned` · `in progress` · `done`
 
-**Next up:** Full MVP slice — Milestone 0 + Milestone 1 (chosen 2026-11-03).
+**Now:** v2 multi-business document suite. See [specs/v2-suite.md](../specs/v2-suite.md). Phase A (businesses + billing types + templates) → Phase B (payroll).
 
 ## Milestone 0 — Foundation
 | Feature | Status | Notes |

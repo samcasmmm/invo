@@ -37,7 +37,13 @@ const nextConfig: NextConfig = {
     },
   },
   async redirects() {
-    return [{ source: "/", destination: "/invoices", permanent: false }];
+    // v1 URLs (see docs/specs/v2-suite.md#navigation).
+    return [
+      { source: "/invoices", destination: "/billing", permanent: true },
+      { source: "/invoices/:path*", destination: "/billing/:path*", permanent: true },
+      { source: "/clients", destination: "/contacts", permanent: true },
+      { source: "/clients/:path*", destination: "/contacts/:path*", permanent: true },
+    ];
   },
   async headers() {
     return [

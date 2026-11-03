@@ -1,6 +1,6 @@
 # Spec: MVP slice (Milestone 0 + 1)
 
-- Status: In progress
+- Status: Done; superseded in scope by [v2-suite.md](v2-suite.md)
 - Date: 2026-11-03
 - Roadmap: [Milestone 0 + 1](../product/roadmap.md)
 

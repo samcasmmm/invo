@@ -1,4 +1,4 @@
-import type { Minor } from "./money";
+import type { Minor } from "@/lib/core/money";
 
 export interface MathLineItem {
   id: string;

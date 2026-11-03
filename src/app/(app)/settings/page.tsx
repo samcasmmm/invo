@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import { PageBody, PageHeader } from "@/components/layout/page-header";
 import { BackupPanel } from "@/features/settings/backup-panel";
+import { BusinessesPanel } from "@/features/settings/businesses-panel";
 import { SettingsForm } from "@/features/settings/settings-form";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default function SettingsPage() {
   return (
-    <PageBody className="space-y-8">
-      <PageHeader title="Settings" description="Your business details and invoice defaults." />
+    <PageBody className="space-y-6">
+      <PageHeader title="Settings" description="Businesses, details, defaults, numbering, and backup." />
+      <BusinessesPanel />
       <SettingsForm />
       <BackupPanel />
     </PageBody>

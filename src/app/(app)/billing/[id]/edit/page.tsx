@@ -4,7 +4,7 @@ import { EditorSkeleton, InvoiceEditor } from "@/features/invoices/invoice-edito
 
 export const metadata: Metadata = { title: "Edit invoice" };
 
-export default function EditInvoicePage({ params }: PageProps<"/invoices/[id]/edit">) {
+export default function EditInvoicePage({ params }: PageProps<"/billing/[id]/edit">) {
   return (
     <Suspense fallback={<EditorSkeleton />}>
       <InvoiceEditor params={params} />

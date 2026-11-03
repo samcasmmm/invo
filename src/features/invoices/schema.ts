@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { isISODate } from "@/lib/dates";
+import { isISODate } from "@/lib/core/dates";
 import type { Invoice } from "@/lib/db/types";
 import type { InvoiceDraftPatch } from "@/lib/db/invoices";
-import type { Discount } from "@/lib/invoice-math";
-import { CURRENCY_CODES, formatPercent, parseMoney, parsePercent, toInputString } from "@/lib/money";
+import type { Discount } from "@/lib/billing/math";
+import { TEMPLATE_IDS } from "@/lib/billing/doc-types";
+import { CURRENCY_CODES, formatPercent, parseMoney, parsePercent, toInputString } from "@/lib/core/money";
 
 /** "1", "1.5", "0.125" → number; null if invalid. Max 3 decimals. */
 export function parseQuantity(input: string): number | null {
@@ -34,6 +35,7 @@ export const invoiceFormSchema = z
     issueDate: z.string().refine(isISODate, "Pick the issue date."),
     dueDate: z.string().refine(isISODate, "Pick the due date."),
     currency: z.enum(CURRENCY_CODES as [string, ...string[]]),
+    template: z.enum(TEMPLATE_IDS),
     lineItems: z.array(lineItemFormSchema).max(500),
     discountType: z.enum(["none", "percent", "fixed"]),
     discountValue: z.string(),
@@ -63,6 +65,7 @@ export function toFormValues(inv: Invoice): InvoiceFormValues {
     issueDate: inv.issueDate,
     dueDate: inv.dueDate,
     currency: inv.currency,
+    template: inv.template ?? "modern",
     lineItems: inv.lineItems.map((l) => ({
       id: l.id,
       description: l.description,
@@ -115,6 +118,7 @@ export function toPatch(v: InvoiceFormValues): InvoiceDraftPatch {
     issueDate: v.issueDate,
     dueDate: v.dueDate,
     currency: v.currency,
+    template: v.template,
     lineItems: v.lineItems.map((l) => ({
       id: l.id,
       description: l.description.trim(),

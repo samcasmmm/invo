@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { todayISO } from "@/lib/dates";
+import { todayISO } from "@/lib/core/dates";
 
 const noop = () => () => {};
 

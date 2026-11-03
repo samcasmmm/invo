@@ -12,6 +12,7 @@
 | Production build | `bun run build` |
 | Serve build | `bun start` |
 | Lint | `bun run lint` |
+| Unit + migration tests | `bun run test` (watch: `bun run test:watch`) |
 | Add shadcn component | `bunx --bun shadcn@latest add <component>` |
 | Restore agent skills | `npx skills experimental_install` |
 

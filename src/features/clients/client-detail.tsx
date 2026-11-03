@@ -23,10 +23,10 @@ import { useToday } from "@/hooks/use-today";
 import { deleteClient, setClientArchived, useClient } from "@/lib/db/clients";
 import { useInvoices } from "@/lib/db/invoices";
 import type { Client } from "@/lib/db/types";
-import { errorMessage } from "@/lib/errors";
-import { formatTotals, summarize } from "@/lib/invoice-summary";
+import { errorMessage } from "@/lib/core/errors";
+import { formatTotals, summarize } from "@/lib/billing/summary";
 import { InvoiceTable } from "@/features/invoices/invoice-table";
-import { NewInvoiceButton } from "@/features/invoices/new-invoice-button";
+import { NewDocumentMenu } from "@/features/invoices/new-invoice-button";
 import { ClientSheet } from "./client-sheet";
 
 export function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -47,7 +47,7 @@ export function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
       <PageBody>
         <NotFound what="client">
           <Button asChild variant="outline">
-            <Link href="/clients">Back to clients</Link>
+            <Link href="/contacts">Back to clients</Link>
           </Button>
         </NotFound>
       </PageBody>
@@ -69,7 +69,7 @@ export function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
     const result = await deleteClient(client!.id);
     if (result.ok) {
       toast.success(`Deleted ${client!.name}`);
-      router.push("/clients");
+      router.push("/contacts");
     } else toast.error("Couldn't delete the client", { description: result.reason });
   }
 
@@ -77,10 +77,10 @@ export function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
     <PageBody className="space-y-8">
       <div className="space-y-4">
         <Link
-          href="/clients"
+          href="/contacts"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground print:hidden"
         >
-          <ArrowLeftIcon className="size-4" /> Clients
+          <ArrowLeftIcon className="size-4" /> Contacts
         </Link>
         <PageHeader
           title={client.name}
@@ -99,7 +99,7 @@ export function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
                   <Trash2Icon /> Delete
                 </Button>
               ) : null}
-              {client.archivedAt ? null : <NewInvoiceButton clientId={client.id}>New invoice</NewInvoiceButton>}
+              {client.archivedAt ? null : <NewDocumentMenu clientId={client.id} label="New document" />}
             </>
           }
         />
@@ -120,14 +120,14 @@ export function ClientDetail({ params }: { params: Promise<{ id: string }> }) {
       </dl>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Invoices</h2>
+        <h2 className="text-lg font-semibold">Documents</h2>
         {theirs.length === 0 ? (
           <EmptyState
             icon={<FileTextIcon />}
-            title={`No invoices for ${client.name} yet`}
+            title={`No documents for ${client.name} yet`}
             description="Invoices you create for this client will be listed here."
           >
-            {client.archivedAt ? null : <NewInvoiceButton clientId={client.id}>Create an invoice</NewInvoiceButton>}
+            {client.archivedAt ? null : <NewDocumentMenu clientId={client.id} label="Create a document" />}
           </EmptyState>
         ) : (
           <InvoiceTable invoices={theirs} clients={clientMap} today={today} hideClient />

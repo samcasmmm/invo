@@ -1,108 +1,70 @@
 # Data model
 
-All data lives in one IndexedDB database, `invo`, accessed through Dexie in `src/lib/db/`.
-Components never call Dexie tables directly — they use the repository functions and hooks exported from `src/lib/db/` and `src/features/*/hooks`.
+All data lives in one IndexedDB database, `invo`, accessed through Dexie in `src/lib/db/`. Components never touch Dexie tables directly; they use the repository functions and hooks in `src/lib/db/*.ts`.
+
+The source of truth for shapes is `src/lib/db/types.ts` and `src/lib/db/payroll-types.ts`. This page explains them.
+
+## Workspaces
+Every row except the business itself carries a `businessId`. The active business id lives in `settings` (`{ id: "app", activeBusinessId }`). Hooks read it inside the live query, so switching business re-renders every screen with that business's data.
 
 ## Entities
 
-```ts
-type ID = string;              // crypto.randomUUID()
-type ISODate = string;         // calendar date "YYYY-MM-DD" (no time zone)
-type ISOTimestamp = string;    // new Date().toISOString()
-type Minor = number;           // integer money in minor units (cents, paise…)
-type CurrencyCode = string;    // ISO 4217, e.g. "USD", "INR"
+| Entity | Key fields | Notes |
+| --- | --- | --- |
+| **Business** | name, email, phone, address, taxId, defaultCurrency, defaultPaymentTermsDays, defaultTaxRateBps, defaultNotes/Terms, `numbering[kind] = {prefix, next}`, `templates[kind]`, archivedAt | `kind` = invoice, quotation, receipt, purchase-order, payslip |
+| **Client** (contact) | businessId, name, email, phone, address, taxId, notes, archivedAt | Used as client *or* vendor depending on the document |
+| **Invoice** (billing document) | businessId, **type**, **template**, number, clientId, clientSnapshot, businessSnapshot, status, issueDate, dueDate, currency, lineItems[], discount, notes, terms, sourceId/convertedToId, sentAt/paidAt/voidedAt/decidedAt | One table for all four billing types ([ADR 0004](../decisions/0004-workspaces-and-document-engine.md)) |
+| **LineItem** (embedded) | description, quantity (≤3 dp), unitPrice (minor), taxRateBps | |
+| **Payment** | invoiceId, amount, date, method | Reserved for partial payments |
+| **Employee** | businessId, name, code, designation, department, dateOfJoining, location, PAN, UAN, bank, account no., IFSC, email, earnings[], deductions[] | `earnings`/`deductions` = default monthly structure |
+| **Payslip** | businessId, employeeId, employeeSnapshot, businessSnapshot, number, period `YYYY-MM`, totalDays, paidDays, currency, earnings[], deductions[], template, status `draft`/`issued` | |
 
-interface BusinessProfile {    // singleton, id = "default"
-  id: "default";
-  name: string; email?: string; phone?: string; address?: string; taxId?: string;
-  logo?: Blob;
-  defaultCurrency: CurrencyCode;
-  defaultPaymentTermsDays: number;   // e.g. 14
-  defaultTaxRateBps: number;         // basis points, 1800 = 18%
-  invoicePrefix: string;             // e.g. "INV-"
-  nextInvoiceNumber: number;         // incremented atomically on invoice create
-  updatedAt: ISOTimestamp;
-}
+Types per billing document (labels, dates, statuses) live in `src/lib/doc-types.ts`.
 
-interface Client {
-  id: ID;
-  name: string; email?: string; phone?: string; address?: string; taxId?: string; notes?: string;
-  createdAt: ISOTimestamp; updatedAt: ISOTimestamp;
-  archivedAt?: ISOTimestamp;         // soft delete — clients with invoices are never hard-deleted
-}
-
-type InvoiceStatus = "draft" | "sent" | "paid" | "void";
-
-interface LineItem {
-  id: ID;
-  description: string;
-  quantity: number;                  // decimals allowed (1.5 hours), max 3 dp
-  unitPrice: Minor;
-  taxRateBps: number;                // per-line tax
-}
-
-interface Invoice {
-  id: ID;
-  number: string;                    // "INV-0007" — unique
-  clientId: ID;
-  clientSnapshot: Pick<Client, "name" | "email" | "address" | "taxId">; // frozen when sent
-  status: InvoiceStatus;
-  issueDate: ISODate;
-  dueDate: ISODate;
-  currency: CurrencyCode;
-  lineItems: LineItem[];             // embedded, ordered
-  discount?: { type: "percent"; bps: number } | { type: "fixed"; amount: Minor };
-  notes?: string; terms?: string;
-  sentAt?: ISOTimestamp; paidAt?: ISOTimestamp; voidedAt?: ISOTimestamp;
-  createdAt: ISOTimestamp; updatedAt: ISOTimestamp;
-}
-
-interface Payment {                  // enables partial payments
-  id: ID; invoiceId: ID;
-  amount: Minor; date: ISODate;
-  method?: "bank" | "cash" | "card" | "upi" | "other";
-  note?: string;
-  createdAt: ISOTimestamp;
-}
-```
-
-## Dexie schema (v1)
+## Dexie schema
 
 ```ts
-db.version(1).stores({
-  settings: "id",
-  clients:  "id, name, email, updatedAt, archivedAt",
-  invoices: "id, &number, clientId, status, issueDate, dueDate, updatedAt",
-  payments: "id, invoiceId, date",
-});
+// v1 (MVP, shipped)
+settings: "id"; clients: "id, name, email, updatedAt, archivedAt";
+invoices: "id, &number, clientId, status, issueDate, dueDate, updatedAt"; payments: "id, invoiceId, date";
+
+// v2
+settings:   "id"
+businesses: "id, name, archivedAt"
+clients:    "id, businessId, name, email, updatedAt, archivedAt"
+invoices:   "id, businessId, type, &[businessId+type+number], clientId, status, issueDate, dueDate, updatedAt"
+payments:   "id, invoiceId, date"
+employees:  "id, businessId, name, archivedAt"
+payslips:   "id, businessId, employeeId, period, &[businessId+number], updatedAt"
 ```
 
-Schema changes = **new `db.version(n)`** with an `.upgrade()` if data must move. Never edit a shipped version in place.
+**v1 → v2 upgrade:** `settings.default` becomes the first business (invoice prefix and next number carried over), and every client and invoice gets its `businessId`. Invoices get `type: "invoice"` and `template: "modern"`. Fresh installs get one empty business via `populate`. Covered by `src/lib/db/migration.test.ts`.
+
+Schema changes = **new `db.version(n)`** with an `.upgrade()`. Never edit a shipped version.
 
 ## Derived values (never stored)
-- **Totals** — `computeInvoiceTotals(invoice)` in `src/lib/invoice-math.ts` returns `{ subtotal, discount, tax, total }`.
-- **Amount paid / balance** — sum of `payments` for the invoice.
-- **Overdue** — `status === "sent" && dueDate < today`. Display status is `overdue`; stored status stays `sent`.
+- **Billing totals**: `computeInvoiceTotals()` in `src/lib/invoice-math.ts`.
+- **Overdue / expired**: a `sent` invoice or quotation past `dueDate`. Display status is `overdue`, labelled "Expired" for quotations.
+- **Outstanding**: sent *invoices* only (`summarize()`).
+- **Payslip totals**: `computePayslip()` in `src/lib/payroll-math.ts`. Earnings are prorated by `paidDays / totalDays`, per line; deductions are taken as entered.
+- **Salary breakup**: `computeSalary()` in `src/lib/salary.ts` (basic % of CTC, HRA % of basic, 12% PF with optional ₹15,000 wage cap, optional 4.81% gratuity, PT; special allowance balances the rest).
 
 ## Money
-- Store **integers in minor units**. Never store floats for money.
-- Line total = `Math.round(quantity × unitPrice)`; line tax = `Math.round(lineNet × taxRateBps / 10_000)`.
-- Rounding is **per line**, then summed. Discount applies to the subtotal before tax and is distributed proportionally across lines for tax.
-- Format only at the edge with `Intl.NumberFormat(locale, { style: "currency", currency })` via `formatMoney()` in `src/lib/money.ts`.
-- Parse user input with `parseMoney()` (string → minor units); never `parseFloat(x) * 100`.
-- Assumes 2-decimal currencies for v1; `money.ts` owns the minor-unit exponent so 0-/3-decimal currencies can be added later.
+- Integers in **minor units**; percentages in **basis points**.
+- Rounding: per line, then sum. Discounts apply before tax and are spread across lines (largest remainder).
+- Format at the edge: `formatMoney()` / `formatAmount()` (INR uses Indian grouping). Parse input with `parseMoney()`, never `parseFloat`.
+- `amountInWords()` uses the Indian system for INR ("One Lakh Three Hundred") and the international one for other currencies.
 
 ## Dates
-- `issueDate` / `dueDate` are **calendar dates** (`YYYY-MM-DD`), compared as strings — no time-zone drift.
-- Audit fields are ISO timestamps.
-- Format for display on the client only.
+Document dates are calendar dates (`YYYY-MM-DD`), compared as strings. Payslip periods are `YYYY-MM`. Audit fields are ISO timestamps. Format on the client only.
 
 ## Invariants
-- Invoice `number` is unique and assigned in a Dexie transaction that also increments `settings.nextInvoiceNumber`.
-- Only `draft` invoices are freely editable. Editing a `sent` invoice requires an explicit "revert to draft".
-- `clientSnapshot` is captured when an invoice is marked sent, so later client edits don't rewrite history.
-- Marking paid sets `paidAt`; recording payments whose sum ≥ total auto-marks paid.
+- Numbers are unique per **business + document type** (payslips per business). They're allocated in the same transaction that bumps `business.numbering[kind].next`, and gaps from hand-edited numbers are skipped.
+- Only drafts are editable. Issuing freezes `clientSnapshot`/`employeeSnapshot` and `businessSnapshot`, so later edits don't rewrite history.
+- Templates are presentation only and can change in any status.
+- Contacts and employees with documents can only be archived, not deleted.
+- At least one business stays active.
 
 ## Durability
-- Request persistent storage with `navigator.storage.persist()` after the first write.
-- Export/import the whole DB as versioned JSON (`{ app: "invo", schemaVersion, exportedAt, data }`). Import validates with the same zod schemas used by forms.
+- `navigator.storage.persist()` is requested after the first write.
+- Backup = all businesses as JSON `{ app: "invo", schemaVersion: 2, data: {...} }`. Import accepts v1 and v2 files, validates every field with zod, and replaces everything in one transaction.

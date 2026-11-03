@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allocate, computeInvoiceTotals, lineNet } from "./invoice-math";
+import { allocate, computeInvoiceTotals, lineNet } from "@/lib/billing/math";
 
 const line = (id: string, quantity: number, unitPrice: number, taxRateBps = 0) => ({
   id,

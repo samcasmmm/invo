@@ -1,6 +1,6 @@
 # Invo documentation
 
-Invo is a **local-first invoicing app**. All data lives in the browser (IndexedDB); there is no backend and no auth.
+Invo is a **local-first business document suite**: multiple businesses, billing, and payroll. All data lives in the browser (IndexedDB); there is no backend and no auth.
 
 ## Map
 
@@ -13,6 +13,8 @@ Invo is a **local-first invoicing app**. All data lives in the browser (IndexedD
 | Architecture | [architecture/conventions.md](architecture/conventions.md) | Naming, folders, component and styling rules |
 | Development | [development/setup.md](development/setup.md) | Running, building, linting, adding shadcn components |
 | Development | [development/skills.md](development/skills.md) | Which agent skill to use, and how skills are installed/updated |
+| Design | [../DESIGN.md](../DESIGN.md) | Tokens, type, layout, templates, UI rules |
+| Specs | [specs/v2-suite.md](specs/v2-suite.md) · [specs/mvp.md](specs/mvp.md) | Plan of record for the current build |
 | Decisions | [decisions/](decisions/README.md) | Why something is the way it is (ADRs) |
 
 ## Keeping docs current

@@ -10,7 +10,7 @@
 ## Routes (`src/app`)
 - Keep `page.tsx` thin: page header + feature component(s) inside `<Suspense>` with a skeleton fallback.
 - `page.tsx` / `layout.tsx` stay Server Components unless they truly need client APIs.
-- Dynamic segments (`/invoices/[id]`): read the id in a client component via `useParams()` **inside `<Suspense>`**, or `use(params)` in a child — required under `cacheComponents`.
+- Dynamic segments (`/billing/[id]`): pass `params` (a Promise) from `page.tsx` to a client child and unwrap with `use(params)` **inside `<Suspense>`** — required under `cacheComponents`.
 - Use `<Link>` for navigation so the static shell gets prefetched.
 
 ## Components
