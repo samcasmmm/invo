@@ -39,6 +39,6 @@ export function TopNav() {
   return <Links active={usePathname()} />;
 }
 
-TopNav.Static = function TopNavStatic() {
+export function TopNavStatic() {
   return <Links />;
-};
+}

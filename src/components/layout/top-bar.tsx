@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { NewInvoiceButton } from "@/features/invoices/new-invoice-button";
-import { TopNav } from "./top-nav";
+import { TopNav, TopNavStatic } from "./top-nav";
 
 export function TopBar() {
   return (
@@ -20,7 +20,7 @@ export function TopBar() {
           <span className="text-[15px] font-semibold tracking-tight">Invo</span>
         </Link>
         {/* usePathname suspends on dynamic routes under cacheComponents */}
-        <Suspense fallback={<TopNav.Static />}>
+        <Suspense fallback={<TopNavStatic />}>
           <TopNav />
         </Suspense>
         <div className="ml-auto">
