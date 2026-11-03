@@ -1,26 +1,184 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Invo — "Stripe × Bloom", white theme. See DESIGN.md.
+ * White surfaces on a near-white canvas, navy-black text, one indigo accent
+ * used only for primary actions, focus, and the current selection.
+ */
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-sans);
+  --font-heading: var(--font-sans);
+  --color-ink-draft: var(--ink-draft);
+  --color-ink-sent: var(--ink-sent);
+  --color-ink-overdue: var(--ink-overdue);
+  --color-ink-paid: var(--ink-paid);
+  --color-ink-void: var(--ink-void);
+  --color-paper: var(--paper);
+  --color-paper-foreground: var(--paper-foreground);
+  --color-paper-muted: var(--paper-muted);
+  --color-paper-rule: var(--paper-rule);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-card: 0 1px 1px rgb(26 31 54 / 0.04), 0 2px 6px -2px rgb(26 31 54 / 0.06);
+  --shadow-sheet: 0 1px 2px rgb(26 31 54 / 0.05), 0 18px 48px -20px rgb(26 31 54 / 0.22);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --radius: 0.5rem;
+
+  --background: #f6f8fa; /* app canvas */
+  --foreground: #1a1f36;
+  --card: #ffffff;
+  --card-foreground: #1a1f36;
+  --popover: #ffffff;
+  --popover-foreground: #1a1f36;
+  --primary: #5b4fe9;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f3f7;
+  --secondary-foreground: #1a1f36;
+  --muted: #f1f3f7;
+  --muted-foreground: #5c6577;
+  --accent: #f1f3f7;
+  --accent-foreground: #1a1f36;
+  --destructive: #d92d4a;
+  --border: #e3e8ee;
+  --input: #d5dbe3;
+  --ring: #5b4fe9;
+
+  /* status colors */
+  --ink-draft: #5c6577;
+  --ink-sent: #1d6fd8;
+  --ink-overdue: #d92d4a;
+  --ink-paid: #0e7d4f;
+  --ink-void: #6b7280;
+
+  /* the invoice sheet */
+  --paper: #ffffff;
+  --paper-foreground: #1a1f36;
+  --paper-muted: #5c6577;
+  --paper-rule: #e3e8ee;
+
+  --chart-1: #5b4fe9;
+  --chart-2: #0e7d4f;
+  --chart-3: #d92d4a;
+  --chart-4: #1d6fd8;
+  --chart-5: #d97706;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    color-scheme: light;
+    accent-color: var(--primary);
+    caret-color: var(--primary);
+    scrollbar-color: #c9d1db transparent;
+  }
+  body {
+    @apply bg-background text-sm text-foreground;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 18%, transparent);
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    letter-spacing: -0.011em;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/*
+ * Inline-editable fields on the invoice sheet (Bloom-style): they read as
+ * printed text until hovered or focused.
+ */
+@utility sheet-field {
+  border-radius: calc(var(--radius) * 0.8);
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  transition:
+    border-color 150ms ease-out,
+    background-color 150ms ease-out;
+  &:hover {
+    border-color: var(--border);
+    background: #fbfcfd;
+  }
+  &:focus,
+  &:focus-visible {
+    border-color: var(--ring);
+    background: #fff;
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 18%, transparent);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--destructive);
+  }
+}
+
+/* ---------- print: only the invoice sheet ---------- */
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  .print-sheet {
+    box-shadow: none !important;
+    border: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+  .print-sheet * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
 }
